@@ -1,0 +1,28 @@
+{
+  "name": "motion-cricket-3d",
+  "version": "1.0.0",
+  "description": "Ultimate AAA-style realistic first-person 3D cricket batting game controlled by smartphone motion sensors via QR pairing.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "cricket",
+    "3d",
+    "threejs",
+    "motion-control",
+    "socketio",
+    "game"
+  ],
+  "author": "Siddharth Sadhwani",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.7.5"
+  }
+}
