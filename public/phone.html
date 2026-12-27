@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MOTION CRICKET 3D — Phone Bat Controller</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: radial-gradient(circle at top, #0f2557, #050814 68%);
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .hidden { display: none !important; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .brand { font-weight: 900; letter-spacing: 0.08em; font-size: 1rem; color: #38bdf8; }
+    .credit {
+      font-size: 0.62rem; font-weight: 800; letter-spacing: 0.12em; color: #fff;
+      text-shadow: 0 0 8px rgba(56, 189, 248, 0.9); margin-bottom: 10px; text-align: right;
+    }
+    .pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .pill {
+      font-size: 0.72rem; font-weight: 800; padding: 5px 10px; border-radius: 999px;
+      background: rgba(148, 163, 184, 0.2); color: #e2e8f0;
+    }
+    .pill-ok { background: rgba(34, 197, 94, 0.22); color: #86efac; }
+    .pill-warn { background: rgba(244, 63, 94, 0.24); color: #fda4af; }
+    .pill-info { background: rgba(56, 189, 248, 0.22); color: #7dd3fc; }
+    .card {
+      background: rgba(10, 19, 44, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 16px; padding: 16px; margin-bottom: 12px;
+    }
+    .error-box {
+      background: rgba(225, 29, 72, 0.22);
+      border: 1px solid rgba(244, 63, 94, 0.6);
+      color: #fecdd3; padding: 10px 12px; border-radius: 10px;
+      font-size: 0.84rem; margin-bottom: 12px; line-height: 1.4;
+    }
+    .info-box {
+      background: rgba(14, 165, 233, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #bae6fd; padding: 9px 12px; border-radius: 10px;
+      font-size: 0.78rem; margin-top: 8px; line-height: 1.4;
+    }
+    input[type="text"] {
+      width: 100%; padding: 14px; border-radius: 12px;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      background: #060d21; color: #facc15;
+      font-size: 1.4rem; font-weight: 900; letter-spacing: 0.25em;
+      text-align: center; text-transform: uppercase; margin: 10px 0;
+    }
+    .btn {
+      width: 100%; border: none; border-radius: 12px; padding: 14px;
+      font-size: 0.96rem; font-weight: 800; cursor: pointer;
+      color: #030712; background: linear-gradient(135deg, #0284c7, #38bdf8);
+      margin-top: 8px; transition: transform 0.1s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.7; }
+    .btn-secondary {
+      background: rgba(30, 41, 59, 0.9); color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+    .bat-preview-wrap { height: 110px; display: flex; align-items: center; justify-content: center; margin: 8px 0; }
+    .bat-preview {
+      width: 28px; height: 92px;
+      background: linear-gradient(180deg, #0f172a 0 28%, #0284c7 28% 36%, #e7c98f 36% 100%);
+      border-radius: 6px 6px 10px 10px; border: 2px solid #38bdf8;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5); transition: transform 0.05s linear;
+    }
+    .meter { width: 100%; height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); overflow: hidden; margin: 6px 0; }
+    .meter-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #22c55e, #facc15, #ef4444); transition: width 0.08s linear; }
+    .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .mini-box { background: rgba(6, 13, 33, 0.8); border-radius: 10px; padding: 10px; text-align: center; }
+    .mini-box span { display: block; font-size: 0.68rem; color: #94a3b8; }
+    .mini-box strong { font-size: 0.96rem; color: #fff; }
+    .toggle-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+    .toggle-btn {
+      padding: 10px; border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(15, 23, 42, 0.7); color: #cbd5e1; font-weight: 700;
+    }
+    .toggle-btn.active { border-color: #38bdf8; background: rgba(14, 165, 233, 0.25); color: #fff; }
+    .touch-pad {
+      height: 150px; border-radius: 14px;
+      border: 2px dashed rgba(56, 189, 248, 0.45);
+      background: rgba(6, 13, 33, 0.7);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; color: #94a3b8; font-size: 0.86rem; touch-action: none; margin-top: 8px;
+    }
+    .quick-shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+    .quick-shots button {
+      padding: 11px 6px; border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      background: rgba(15, 28, 61, 0.9); color: #f8fafc; font-size: 0.78rem; font-weight: 800;
+    }
+  </style>
+</head>
+<body>
+  <div class="credit">MADE BY SIDDHARTH SADHWANI</div>
+  <div class="top-bar">
+    <div class="brand">🏏 MOTION CRICKET 3D</div>
+    <div id="scoreMini" class="pill pill-info">0/0 (0.0)</div>
+  </div>
+
+  <div class="pills">
+    <span id="connBadge" class="pill pill-warn">Disconnected</span>
+    <span id="sensorBadge" class="pill pill-info">Ready</span>
+  </div>
+
+  <div id="errorBox" class="error-box hidden"></div>
+
+  <!-- Room Pairing Card -->
+  <div id="pairingCard" class="card">
+    <h3 style="margin-bottom:6px;">Pair With Your TV</h3>
+    <p style="font-size:0.84rem;color:#94a3b8;">Scan the QR code on the TV screen or type the 6-character room code below:</p>
+    <input id="roomInput" type="text" maxlength="8" placeholder="ROOM ID" autocomplete="off" />
+    <button id="connectBtn" class="btn" type="button">Connect Bat Controller</button>
+    <div class="info-box">
+      <strong>Tip:</strong> Tapping <strong>Connect</strong> also unlocks your phone's Gyroscope &amp; Motion Sensors automatically!
+    </div>
+  </div>
+
+  <!-- Active Motion Controller Card -->
+  <div id="controllerCard" class="hidden">
+    <div class="card">
+      <button id="permBtn" class="btn" type="button">Enable Motion Sensors (Gyro + Accel)</button>
+      <p id="sensorTip" style="font-size:0.74rem;color:#94a3b8;margin-top:6px;">Using Brave? If sensors stay 0, tap the orange Brave lion icon and allow Motion Sensors (or open in Chrome).</p>
+      <button id="calibBtn" class="btn btn-secondary" type="button">Calibrate Neutral Stance</button>
+      <p id="calibStatus" style="font-size:0.8rem;color:#facc15;margin-top:8px;text-align:center;">Hold phone like a bat handle and tap Calibrate.</p>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:#94a3b8;">
+        <span>360° LIVE BAT PREVIEW</span>
+        <span id="motionText">X:0.0 Y:0.0 Z:0.0</span>
+      </div>
+      <div class="bat-preview-wrap">
+        <div id="batPreview" class="bat-preview"></div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;font-size:0.76rem;color:#94a3b8;">
+        <span>SWING POWER</span>
+        <span id="powerVal">0%</span>
+      </div>
+      <div class="meter"><div id="powerFill" class="meter-fill"></div></div>
+
+      <div class="stats-row">
+        <div class="mini-box"><span>RECOGNIZED SHOT</span><strong id="shotText">—</strong></div>
+        <div class="mini-box"><span>TIMING / RESULT</span><strong id="timingText">—</strong></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:0.8rem;font-weight:800;color:#38bdf8;margin-bottom:6px;">BATTING CONTROLS &amp; SETTINGS</div>
+      <div class="toggle-row">
+        <button id="handRight" class="toggle-btn active" type="button">Right-Handed</button>
+        <button id="handLeft" class="toggle-btn" type="button">Left-Handed</button>
+      </div>
+      <label style="font-size:0.76rem;color:#94a3b8;display:flex;justify-content:space-between;margin-top:8px;">
+        <span>Swing Sensitivity</span>
+      </label>
+      <input id="sensSlider" type="range" min="0.5" max="1.8" step="0.1" value="1.0" style="width:100%;margin-top:4px;" />
+      <label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin-top:10px;">
+        <input id="vibeToggle" type="checkbox" checked /> Haptic Vibration Feedback
+      </label>
+    </div>
+
+    <div class="card">
+      <div style="font-size:0.8rem;font-weight:800;color:#38bdf8;">TOUCHSCREEN FALLBACK PAD</div>
+      <div id="touchPad" class="touch-pad">
+        <strong>Swipe Up / Left / Right to Bat</strong>
+        <span style="font-size:0.74rem;margin-top:4px;">Instant play even if motion sensors are blocked</span>
+      </div>
+      <div class="quick-shots">
+        <button type="button" data-quick-shot="defend">Defend</button>
+        <button type="button" data-quick-shot="drive">Drive</button>
+        <button type="button" data-quick-shot="loft">Loft Six</button>
+        <button type="button" data-quick-shot="pull">Pull</button>
+        <button type="button" data-quick-shot="cut">Cut</button>
+        <button type="button" data-quick-shot="sweep">Sweep</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Socket.IO with automatic CDN fallback -->
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    if (typeof window.io !== 'function') {
+      document.write('<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"><\\/script>');
+    }
+  </script>
+
+  <!-- Self-Contained Phone Motion Controller Script (NEVER 404s!) -->
+  <script>
+    (function () {
+      'use strict';
+      const params = new URLSearchParams(window.location.search);
+      const initialRoom = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+      const ui = {
+        connBadge: document.getElementById('connBadge'),
+        sensorBadge: document.getElementById('sensorBadge'),
+        roomInput: document.getElementById('roomInput'),
+        connectBtn: document.getElementById('connectBtn'),
+        permBtn: document.getElementById('permBtn'),
+        sensorTip: document.getElementById('sensorTip'),
+        pairingCard: document.getElementById('pairingCard'),
+        controllerCard: document.getElementById('controllerCard'),
+        calibBtn: document.getElementById('calibBtn'),
+        calibStatus: document.getElementById('calibStatus'),
+        batPreview: document.getElementById('batPreview'),
+        motionText: document.getElementById('motionText'),
+        powerFill: document.getElementById('powerFill'),
+        powerVal: document.getElementById('powerVal'),
+        shotText: document.getElementById('shotText'),
+        timingText: document.getElementById('timingText'),
+        scoreMini: document.getElementById('scoreMini'),
+        sensSlider: document.getElementById('sensSlider'),
+        handRight: document.getElementById('handRight'),
+        handLeft: document.getElementById('handLeft'),
+        vibeToggle: document.getElementById('vibeToggle'),
+        touchPad: document.getElementById('touchPad'),
+        errorBox: document.getElementById('errorBox'),
+      };
+
+      if (initialRoom) ui.roomInput.value = initialRoom;
+
+      const state = {
+        socket: null,
+        roomId: initialRoom,
+        connected: false,
+        handedness: 'right',
+        sensitivity: 1.0,
+        vibration: true,
+        sensorsEnabled: false,
+        gotSensorEvent: false,
+        sensorMode: 'checking',
+        calibrated: false,
+        calibStage: 0,
+        practiceSwings: 0,
+        neutral: { alpha: 0, beta: 0, gamma: 0 },
+        current: { alpha: 0, beta: 0, gamma: 0 },
+        smoothed: { alpha: 0, beta: 0, gamma: 0 },
+        lastSwingTs: 0,
+        lastOriSendTs: 0,
+        touchStart: null,
+      };
+
+      window.addEventListener('error', (e) => {
+        showError('Error: ' + (e.message || 'Unknown error'));
+      });
+
+      function vibrate(pattern) {
+        if (state.vibration && navigator.vibrate) {
+          try { navigator.vibrate(pattern); } catch (_e) {}
+        }
+      }
+
+      function showError(msg) {
+        ui.errorBox.textContent = msg || '';
+        ui.errorBox.classList.toggle('hidden', !msg);
+      }
+
+      function setConnStatus(ok, text) {
+        state.connected = ok;
+        ui.connBadge.textContent = text;
+        ui.connBadge.className = 'pill ' + (ok ? 'pill-ok' : 'pill-warn');
+      }
+
+      function setSensorStatus(mode, text) {
+        state.sensorMode = mode;
+        ui.sensorBadge.textContent = text;
+        ui.sensorBadge.className = 'pill ' + (mode === 'motion' ? 'pill-ok' : 'pill-info');
+      }
+
+      function connectRoom(roomId) {
+        const clean = String(roomId || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+        if (!clean) {
+          showError('Please enter the 6-character Room Code shown on your TV.');
+          return;
+        }
+        showError('');
+        state.roomId = clean;
+        ui.connectBtn.textContent = 'Connecting to ' + clean + '…';
+        ui.connectBtn.disabled = true;
+
+        // Unlock motion sensors immediately from this user tap gesture!
+        requestMotionPermissions(true);
+
+        if (typeof window.io !== 'function') {
+          ui.connectBtn.textContent = 'Connect Bat Controller';
+          ui.connectBtn.disabled = false;
+          showError('Real-time server (Socket.IO) did not load. Make sure Render deployed as a Node Web Service running "npm start".');
+          return;
+        }
+
+        if (!state.socket) {
+          state.socket = window.io({
+            transports: ['websocket', 'polling'],
+            reconnection: true,
+            reconnectionAttempts: Infinity,
+            reconnectionDelay: 1200,
+          });
+
+          state.socket.on('connect', () => joinRoom(state.roomId));
+          state.socket.on('connect_error', (err) => {
+            ui.connectBtn.textContent = 'Connect Bat Controller';
+            ui.connectBtn.disabled = false;
+            setConnStatus(false, 'Connection Failed');
+            showError('Could not reach server: ' + (err.message || 'Check internet / Render status'));
+          });
+          state.socket.on('disconnect', () => setConnStatus(false, 'Reconnecting…'));
+          state.socket.on('room:replaced', () => {
+            showError('Another phone connected to this room.');
+            setConnStatus(false, 'Replaced');
+          });
+          state.socket.on('controller:feedback', (fb) => {
+            ui.shotText.textContent = fb.shotName || '—';
+            ui.timingText.textContent = fb.timing || fb.label || '—';
+            ui.scoreMini.textContent = (fb.runsTotal ?? 0) + '/' + (fb.wickets ?? 0) + ' (' + (fb.oversText ?? '0.0') + ')';
+            if (fb.isWicket) vibrate([90, 40, 140]);
+            else if (fb.runs >= 4) vibrate([60, 30, 80]);
+          });
+          state.socket.on('controller:settings', (s) => {
+            if (s.handedness === 'left' || s.handedness === 'right') setHandedness(s.handedness);
+          });
+          state.socket.on('controller:recalibrate', () => startCalibration());
+          state.socket.on('match:state', (snap) => {
+            if (snap && snap.match) {
+              ui.scoreMini.textContent = snap.match.runs + '/' + snap.match.wickets + ' (' + (snap.match.stats?.oversText || '0.0') + ')';
+            }
+          });
+
+          setInterval(() => {
+            if (state.socket && state.socket.connected) state.socket.emit('phone:heartbeat');
+          }, 10000);
+        } else if (state.socket.connected) {
+          joinRoom(clean);
+        }
+      }
+
+      function joinRoom(roomId) {
+        state.socket.emit(
+          'phone:join',
+          {
+            roomId,
+            handedness: state.handedness,
+            sensorMode: state.sensorMode,
+            deviceLabel: /iPhone|iPad/i.test(navigator.userAgent) ? 'iPhone Bat' : 'Android Bat',
+          },
+          (res) => {
+            ui.connectBtn.textContent = 'Connect Bat Controller';
+            ui.connectBtn.disabled = false;
+            if (!res || !res.ok) {
+              showError(res?.error || 'Room not found. Refresh the TV screen and enter the new code.');
+              setConnStatus(false, 'Not Paired');
+              return;
+            }
+            setConnStatus(true, 'Room ' + res.roomId);
+            ui.pairingCard.classList.add('hidden');
+            ui.controllerCard.classList.remove('hidden');
+            vibrate(50);
+          }
+        );
+      }
+
+      async function requestMotionPermissions(silent = false) {
+        try {
+          let granted = true;
+          if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+            const dm = await DeviceMotionEvent.requestPermission();
+            granted = dm === 'granted';
+          }
+          if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+            const dor = await DeviceOrientationEvent.requestPermission();
+            granted = granted && dor === 'granted';
+          }
+
+          if (granted && ('DeviceMotionEvent' in window || 'DeviceOrientationEvent' in window)) {
+            attachSensorListeners();
+            setSensorStatus('motion', 'Sensors Listening…');
+            ui.permBtn.textContent = 'Motion Sensors Active ✓';
+            ui.permBtn.disabled = true;
+
+            // Detect if Brave/browser blocks actual sensor events after 2s
+            setTimeout(() => {
+              if (!state.gotSensorEvent) {
+                setSensorStatus('touch', 'Touch Ready (No Sensor Data)');
+                ui.sensorTip.innerHTML = '<strong>No sensor readings detected.</strong> In <strong>Brave</strong>, tap the orange lion icon &gt; turn off Shields for this site, or open in <strong>Google Chrome</strong>. You can still bat immediately using the Swipe Pad below!';
+                ui.permBtn.textContent = 'Retry Motion Sensors';
+                ui.permBtn.disabled = false;
+              }
+            }, 2200);
+          } else if (!silent) {
+            setSensorStatus('touch', 'Touch Fallback');
+            showError('Motion permission denied. Use the Swipe Pad below to bat!');
+          }
+        } catch (_err) {
+          if (!silent) {
+            setSensorStatus('touch', 'Touch Fallback');
+            showError('Motion sensors unavailable here. Use the Swipe Pad below to bat!');
+          }
+        }
+      }
+
+      function attachSensorListeners() {
+        if (state.sensorsEnabled) return;
+        state.sensorsEnabled = true;
+
+        window.addEventListener('deviceorientation', (e) => {
+          if (e.alpha === null && e.beta === null && e.gamma === null) return;
+          if (!state.gotSensorEvent) {
+            state.gotSensorEvent = true;
+            setSensorStatus('motion', 'Motion Active ✓');
+          }
+          const a = e.alpha || 0;
+          const b = e.beta || 0;
+          const g = e.gamma || 0;
+          state.current = { alpha: a, beta: b, gamma: g };
+
+          const da = wrapAngle(a - state.neutral.alpha);
+          const db = b - state.neutral.beta;
+          const dg = g - state.neutral.gamma;
+
+          const lerp = 0.28;
+          state.smoothed.alpha += (da - state.smoothed.alpha) * lerp;
+          state.smoothed.beta += (db - state.smoothed.beta) * lerp;
+          state.smoothed.gamma += (dg - state.smoothed.gamma) * lerp;
+
+          ui.batPreview.style.transform =
+            'perspective(500px) rotateX(' + (-state.smoothed.beta * 0.6).toFixed(1) +
+            'deg) rotateY(' + (state.smoothed.gamma * 0.8).toFixed(1) +
+            'deg) rotateZ(' + (-state.smoothed.alpha * 0.4).toFixed(1) + 'deg)';
+
+          const now = Date.now();
+          if (state.socket && state.connected && now - state.lastOriSendTs >= 32) {
+            state.lastOriSendTs = now;
+            state.socket.emit('phone:orientation', {
+              alpha: state.smoothed.alpha,
+              beta: state.smoothed.beta,
+              gamma: state.smoothed.gamma,
+              handedness: state.handedness,
+            });
+          }
+        });
+
+        window.addEventListener('devicemotion', (e) => {
+          const acc = e.acceleration || e.accelerationIncludingGravity;
+          if (!acc) return;
+          const ax = acc.x || 0;
+          const ay = acc.y || 0;
+          const az = acc.z || 0;
+          if (ax !== 0 || ay !== 0 || az !== 0) {
+            if (!state.gotSensorEvent) {
+              state.gotSensorEvent = true;
+              setSensorStatus('motion', 'Motion Active ✓');
+            }
+          }
+          const mag = Math.hypot(ax, ay, az);
+          const pct = Math.min(100, Math.round((mag / 26) * 100));
+          ui.powerFill.style.width = pct + '%';
+          ui.powerVal.textContent = pct + '%';
+          ui.motionText.textContent = 'X:' + ax.toFixed(1) + ' Y:' + ay.toFixed(1) + ' Z:' + az.toFixed(1);
+
+          const threshold = 11.5 / Math.max(0.5, state.sensitivity);
+          const now = Date.now();
+          if (mag > threshold && now - state.lastSwingTs > 420) {
+            state.lastSwingTs = now;
+            const power = Math.max(0.3, Math.min(1.4, (mag / 19) * state.sensitivity));
+            const loftIntent = Math.max(-0.2, Math.min(1.0, (ay + 3.5) / 14));
+            const dir = ax < -4 ? 'leg' : ax > 4 ? 'off' : 'straight';
+
+            if (state.calibStage === 2) {
+              state.practiceSwings += 1;
+              ui.calibStatus.textContent = 'Practice swings: ' + state.practiceSwings + ' / 2';
+              vibrate(45);
+              if (state.practiceSwings >= 2) {
+                state.calibStage = 3;
+                state.calibrated = true;
+                ui.calibStatus.textContent = 'Calibration Successful! Ready to Bat.';
+                ui.calibBtn.textContent = 'Recalibrate';
+                if (state.socket && state.connected) {
+                  state.socket.emit('phone:calibration', { calibrated: true, sensorMode: 'motion', handedness: state.handedness });
+                }
+              }
+              return;
+            }
+
+            sendSwing({
+              vx: ax / 12, vy: ay / 12, vz: Math.abs(az) / 12,
+              power, loftIntent, direction: dir, source: 'motion',
+            });
+          }
+        });
+      }
+
+      function wrapAngle(a) {
+        return (((a + 180) % 360) + 360) % 360 - 180;
+      }
+
+      function startCalibration() {
+        state.calibStage = 1;
+        state.practiceSwings = 0;
+        state.calibrated = false;
+        ui.calibStatus.textContent = 'Hold phone in batting stance… locking neutral in 2s';
+        vibrate(30);
+        setTimeout(() => {
+          state.neutral = { ...state.current };
+          state.calibStage = state.gotSensorEvent ? 2 : 3;
+          if (state.calibStage === 2) {
+            ui.calibStatus.textContent = 'Neutral locked! Perform 2 practice swings.';
+          } else {
+            state.calibrated = true;
+            ui.calibStatus.textContent = 'Touchpad calibrated! Ready to Bat.';
+          }
+          vibrate([35, 30, 35]);
+        }, 1800);
+      }
+
+      function sendSwing(payload) {
+        vibrate(Math.round(35 + (payload.power || 0.7) * 45));
+        ui.shotText.textContent = (payload.direction || 'straight').toUpperCase() + ' SWING';
+        ui.powerVal.textContent = Math.round((payload.power || 0.7) * 100) + '%';
+        if (state.socket && state.connected) {
+          state.socket.emit('phone:swing', {
+            ...payload,
+            alpha: state.smoothed.alpha,
+            beta: state.smoothed.beta,
+            gamma: state.smoothed.gamma,
+            handedness: state.handedness,
+          });
+        }
+      }
+
+      function setHandedness(h) {
+        state.handedness = h === 'left' ? 'left' : 'right';
+        ui.handRight.classList.toggle('active', state.handedness === 'right');
+        ui.handLeft.classList.toggle('active', state.handedness === 'left');
+      }
+
+      ui.touchPad.addEventListener('pointerdown', (e) => {
+        state.touchStart = { x: e.clientX, y: e.clientY, t: performance.now() };
+      });
+      ui.touchPad.addEventListener('pointerup', (e) => {
+        if (!state.touchStart) return;
+        const dx = e.clientX - state.touchStart.x;
+        const dy = state.touchStart.y - e.clientY;
+        const dt = Math.max(40, performance.now() - state.touchStart.t);
+        const dist = Math.hypot(dx, dy);
+        if (dist > 18) {
+          const speed = dist / dt;
+          const power = Math.max(0.35, Math.min(1.35, speed * 0.65 * state.sensitivity));
+          const loftIntent = Math.max(-0.2, Math.min(1.0, (dy / Math.max(1, dist)) * 0.95));
+          sendSwing({
+            vx: dx / 110, vy: dy / 110, vz: 0.9, power, loftIntent,
+            direction: dx < -35 ? 'leg' : dx > 35 ? 'off' : 'straight', source: 'touch',
+          });
+        }
+        state.touchStart = null;
+      });
+
+      document.querySelectorAll('[data-quick-shot]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const type = btn.getAttribute('data-quick-shot');
+          const map = {
+            defend: { vx: 0, vy: -0.2, power: 0.35, loftIntent: -0.2, direction: 'defend' },
+            drive: { vx: 0.15, vy: 0.5, power: 0.95, loftIntent: 0.18, direction: 'straight' },
+            loft: { vx: 0, vy: 0.9, power: 1.25, loftIntent: 0.85, direction: 'straight' },
+            pull: { vx: -1.0, vy: 0.6, power: 1.15, loftIntent: 0.55, direction: 'pull' },
+            cut: { vx: 1.0, vy: 0.45, power: 1.05, loftIntent: 0.38, direction: 'cut' },
+            sweep: { vx: -0.9, vy: 0.25, power: 0.9, loftIntent: 0.35, direction: 'sweep' },
+          };
+          sendSwing({ ...(map[type] || map.drive), vz: 0.9, source: 'touch' });
+        });
+      });
+
+      ui.connectBtn.addEventListener('click', () => connectRoom(ui.roomInput.value));
+      ui.permBtn.addEventListener('click', () => requestMotionPermissions(false));
+      ui.calibBtn.addEventListener('click', startCalibration);
+      ui.handRight.addEventListener('click', () => setHandedness('right'));
+      ui.handLeft.addEventListener('click', () => setHandedness('left'));
+      ui.sensSlider.addEventListener('input', (e) => { state.sensitivity = Number(e.target.value) || 1.0; });
+      ui.vibeToggle.addEventListener('change', (e) => { state.vibration = e.target.checked; });
+
+      setSensorStatus('checking', 'Tap Connect to Start');
+      if (initialRoom) {
+        connectRoom(initialRoom);
+      }
+    })();
+  </script>
+</body>
+</html>
